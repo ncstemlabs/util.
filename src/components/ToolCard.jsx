@@ -6,7 +6,7 @@ export default function ToolCard({ tool, isPinned, showCategory = false, onOpen,
   const category = categoryById[tool.category]
   return (
     <article className="tile" style={{ '--c': tool.color, '--i': Math.min(index, 12) }}>
-      <button type="button" className="tile-main" onClick={() => onOpen(tool.id)} aria-label={`Open ${tool.name}`}>
+      <button type="button" className="tile-main" data-tool={tool.id} onClick={() => onOpen(tool.id)} aria-label={`Open ${tool.name}`}>
         <span className="tile-icon" aria-hidden="true"><Icon size={22} /></span>
         <span className="tile-text">
           <span className="tile-name">{tool.name}</span>

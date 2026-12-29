@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { CATEGORIES, TOOLS, categoryById, searchTools, toolsInCategory, toolById } from '../tools/registry.js'
+import { CATEGORIES, TOOLS, categoryById, searchTools, toolById } from '../tools/registry.js'
+import { isMac } from '../lib/platform.js'
 import { Search, Close, Pin } from '../icons.jsx'
 import ToolCard from './ToolCard.jsx'
+
+// Height of the sticky top bar; the category row sticks right under it.
+const STICKY_TOP = 54
 
 function ToolGrid({ tools, pins, onOpen, onTogglePin, showCategory = false }) {
   return (
@@ -21,18 +25,75 @@ function ToolGrid({ tools, pins, onOpen, onTogglePin, showCategory = false }) {
   )
 }
 
-export default function Dashboard({ query, onQuery, category, onCategory, pins, recent, onOpen, onTogglePin, onRestorePins }) {
+export default function Dashboard({
+  query,
+  onQuery,
+  category,
+  onCategory,
+  pins,
+  recent,
+  onOpen,
+  onTogglePin,
+  onRestorePins,
+  returnFocusId = null,
+}) {
   const searchRef = useRef(null)
+  const heroRef = useRef(null)
+  const browseRef = useRef(null)
+  const shownCategory = useRef(category)
   const searching = query.trim().length > 0
   const results = useMemo(() => searchTools(query), [query])
-  const list = useMemo(() => toolsInCategory(category), [category])
-  const pinnedTools = useMemo(() => pins.map((id) => toolById[id]).filter(Boolean), [pins])
-  const recentTools = useMemo(() => recent.map((id) => toolById[id]).filter(Boolean), [recent])
-  const activeCat = category === 'all' ? null : categoryById[category]
+  const activeCat = category === 'all' ? null : categoryById[category] || null
   const groups = useMemo(
     () => CATEGORIES.map((c) => ({ category: c, tools: TOOLS.filter((t) => t.category === c.id) })),
     []
   )
+  const list = useMemo(
+    () => (activeCat ? groups.find((g) => g.category.id === activeCat.id)?.tools || [] : TOOLS),
+    [activeCat, groups]
+  )
+  const tabs = useMemo(
+    () => [
+      { id: 'all', name: 'All', count: TOOLS.length },
+      ...groups.map(({ category: c, tools }) => ({ id: c.id, name: c.name, count: tools.length })),
+    ],
+    [groups]
+  )
+  const pinnedTools = useMemo(() => pins.map((id) => toolById[id]).filter(Boolean), [pins])
+  const recentTools = useMemo(() => recent.map((id) => toolById[id]).filter(Boolean), [recent])
+
+  // Coming back from a tool: put focus on the card that opened it, so keyboard
+  // and screen reader users continue where they left off.
+  useEffect(() => {
+    if (!returnFocusId) return
+    const card = document.querySelector(`.tile-main[data-tool="${returnFocusId}"]`)
+    if (card) card.focus({ preventScroll: true })
+  }, [returnFocusId])
+
+  // The category row scrolls sideways on phones. Keep a chip in view when it
+  // gets focus or becomes the active tab.
+  const revealChip = (chip) => {
+    const row = browseRef.current
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return
+    const left = chip.offsetLeft
+    const right = left + chip.offsetWidth
+    if (left < row.scrollLeft) row.scrollLeft = Math.max(0, left - 12)
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth + 12
+  }
+
+  useEffect(() => {
+    const row = browseRef.current
+    if (!row) return
+    revealChip(row.querySelector('.cat-chip.on'))
+    if (shownCategory.current === category) return
+    shownCategory.current = category
+    // A tab swaps everything below the sticky row. If the row was stuck to the
+    // top, keep it there so the new list starts right under it, not at its end.
+    // The hero scrolls normally, so its bottom edge gives the row's fixed spot.
+    const hero = heroRef.current
+    const rowTop = hero ? hero.getBoundingClientRect().bottom + window.scrollY : 0
+    if (hero && window.scrollY > rowTop - STICKY_TOP) window.scrollTo(0, rowTop - STICKY_TOP)
+  }, [category])
 
   // When a tool is unpinned from the Pinned section its card disappears, so
   // move focus to the next pinned card (or to the restore button) instead of
@@ -64,8 +125,8 @@ export default function Dashboard({ query, onQuery, category, onCategory, pins, 
   }, [pinnedTools])
 
   return (
-    <>
-      <section className="hero">
+    <div className="dash">
+      <section className="hero" ref={heroRef}>
         <h1 className="hero-title">util<span className="accent">.</span></h1>
         <p className="hero-lede">Tools for everything.</p>
         <p className="hero-desc">
@@ -105,7 +166,7 @@ export default function Dashboard({ query, onQuery, category, onCategory, pins, 
               <Close size={15} />
             </button>
           ) : (
-            <kbd className="search-kbd">⌘K</kbd>
+            <kbd className="search-kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
           )}
         </form>
       </section>
@@ -128,84 +189,83 @@ export default function Dashboard({ query, onQuery, category, onCategory, pins, 
         </section>
       ) : (
         <>
-          <section className="section" aria-labelledby="pinned-heading">
-            <div className="section-head">
-              <h2 id="pinned-heading">Pinned</h2>
-              <span className="count">{pinnedTools.length} of {TOOLS.length} tools</span>
-            </div>
-            <p className="section-note">
-              The everyday tools, kept at the top. Use the Pin button on any tool to add or remove it.
-            </p>
-            {pinnedTools.length > 0 ? (
-              <div ref={pinnedGridRef}>
-                <ToolGrid tools={pinnedTools} pins={pins} onOpen={onOpen} onTogglePin={togglePinned} showCategory />
-              </div>
-            ) : (
-              <div className="empty-state">
-                <Pin size={20} />
-                <p>No pinned tools</p>
-                <p className="footnote">Pin any tool below to keep it at the top of this page.</p>
-                <button type="button" className="btn ghost sm" onClick={restorePins} ref={restoreRef}>Restore default pins</button>
-              </div>
-            )}
-          </section>
-
-          {recentTools.length > 0 && (
-            <section className="section" aria-labelledby="recent-heading">
-              <div className="section-head">
-                <h2 id="recent-heading">Recently used</h2>
-                <span className="count">Latest first</span>
-              </div>
-              <ToolGrid tools={recentTools} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} showCategory />
-            </section>
-          )}
-
-          <section className="section" aria-labelledby="all-heading">
-            <div className="section-head">
-              <h2 id="all-heading">{activeCat ? activeCat.name : 'All tools'}</h2>
-              <span className="count">{list.length} {list.length === 1 ? 'tool' : 'tools'}</span>
-            </div>
-
-            <div className="cat-row" role="group" aria-label="Filter by category">
+          <div className="browse-row" ref={browseRef} role="group" aria-label="Browse by category">
+            {tabs.map((tab) => (
               <button
+                key={tab.id}
                 type="button"
-                className={`cat-chip ${category === 'all' ? 'on' : ''}`}
-                aria-pressed={category === 'all'}
-                onClick={() => onCategory('all')}
+                className={`cat-chip ${category === tab.id ? 'on' : ''}`}
+                aria-pressed={category === tab.id}
+                onClick={() => onCategory(tab.id)}
+                onFocus={(e) => revealChip(e.currentTarget)}
               >
-                All <span className="cat-n">{TOOLS.length}</span>
+                {tab.name} <span className="cat-n">{tab.count}</span>
               </button>
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`cat-chip ${category === c.id ? 'on' : ''}`}
-                  aria-pressed={category === c.id}
-                  onClick={() => onCategory(c.id)}
-                >
-                  {c.name} <span className="cat-n">{TOOLS.filter((t) => t.category === c.id).length}</span>
-                </button>
-              ))}
-            </div>
+            ))}
+          </div>
 
-            {activeCat ? (
-              <>
-                <p className="cat-desc">{activeCat.description}</p>
-                <ToolGrid tools={list} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} />
-              </>
-            ) : (
-              groups.map(({ category: c, tools }) => (
-                <div className="cat-block" key={c.id}>
-                  <div className="cat-block-head">
-                    <h3>{c.name}</h3>
-                    <span className="count">{tools.length} {tools.length === 1 ? 'tool' : 'tools'}</span>
-                  </div>
-                  <p className="cat-desc">{c.description}</p>
-                  <ToolGrid tools={tools} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} />
+          {activeCat ? (
+            <section className="section" aria-labelledby="category-heading">
+              <div className="section-head">
+                <h2 id="category-heading">{activeCat.name}</h2>
+                <span className="count">{list.length} {list.length === 1 ? 'tool' : 'tools'}</span>
+              </div>
+              <p className="cat-desc">{activeCat.description}</p>
+              <ToolGrid tools={list} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} />
+            </section>
+          ) : (
+            <>
+              <section className="section" aria-labelledby="pinned-heading">
+                <div className="section-head">
+                  <h2 id="pinned-heading">Pinned</h2>
+                  <span className="count">{pinnedTools.length} of {TOOLS.length} tools</span>
                 </div>
-              ))
-            )}
-          </section>
+                <p className="section-note">
+                  The everyday tools, kept at the top. Use the Pin button on any tool to add or remove it.
+                </p>
+                {pinnedTools.length > 0 ? (
+                  <div ref={pinnedGridRef}>
+                    <ToolGrid tools={pinnedTools} pins={pins} onOpen={onOpen} onTogglePin={togglePinned} showCategory />
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <Pin size={20} />
+                    <p>No pinned tools</p>
+                    <p className="footnote">Pin any tool below to keep it at the top of this page.</p>
+                    <button type="button" className="btn ghost sm" onClick={restorePins} ref={restoreRef}>Restore default pins</button>
+                  </div>
+                )}
+              </section>
+
+              {recentTools.length > 0 && (
+                <section className="section" aria-labelledby="recent-heading">
+                  <div className="section-head">
+                    <h2 id="recent-heading">Recently used</h2>
+                    <span className="count">Latest first</span>
+                  </div>
+                  <ToolGrid tools={recentTools} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} showCategory />
+                </section>
+              )}
+
+              <section className="section" aria-labelledby="all-heading">
+                <div className="section-head">
+                  <h2 id="all-heading">All tools</h2>
+                  <span className="count">{TOOLS.length} tools</span>
+                </div>
+
+                {groups.map(({ category: c, tools }) => (
+                  <div className="cat-block" key={c.id}>
+                    <div className="cat-block-head">
+                      <h3>{c.name}</h3>
+                      <span className="count">{tools.length} {tools.length === 1 ? 'tool' : 'tools'}</span>
+                    </div>
+                    <p className="cat-desc">{c.description}</p>
+                    <ToolGrid tools={tools} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} />
+                  </div>
+                ))}
+              </section>
+            </>
+          )}
 
           <footer className="footer">
             <span>Everything runs in your browser. Pinned tools, history and settings stay on this device.</span>
@@ -213,6 +273,6 @@ export default function Dashboard({ query, onQuery, category, onCategory, pins, 
           </footer>
         </>
       )}
-    </>
+    </div>
   )
 }

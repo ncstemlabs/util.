@@ -1,12 +1,21 @@
-import { Search, Sun, Moon, Sliders } from '../icons.jsx'
+import { Search, Sun, Moon, Sliders, Back } from '../icons.jsx'
+import { isMac } from '../lib/platform.js'
 
-const isMac =
-  typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '')
-
-export default function Header({ tool, theme, onHome, onOpenSearch, onToggleTheme, onOpenSettings }) {
+export default function Header({ tool, backLabel = 'All tools', onBack, theme, onHome, onOpenSearch, onToggleTheme, onOpenSettings }) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
+        {tool && (
+          <button
+            type="button"
+            className="icon-btn nav-back"
+            onClick={onBack}
+            aria-label={`Back to ${backLabel}`}
+            title={`Back to ${backLabel}`}
+          >
+            <Back size={19} />
+          </button>
+        )}
         <button type="button" className="brand" onClick={onHome} aria-label="util. — Go to the dashboard">
           util<span className="brand-dot">.</span>
         </button>
@@ -14,7 +23,7 @@ export default function Header({ tool, theme, onHome, onOpenSearch, onToggleThem
         {tool && (
           <nav className="crumbs" aria-label="Breadcrumb">
             <span className="crumb-sep" aria-hidden="true">/</span>
-            <button type="button" className="crumb-link" onClick={onHome}>All tools</button>
+            <button type="button" className="crumb-link" onClick={onBack}>{backLabel}</button>
             <span className="crumb-sep" aria-hidden="true">/</span>
             <span className="crumb" aria-current="page">{tool.name}</span>
           </nav>

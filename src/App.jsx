@@ -58,6 +58,7 @@ export default function App() {
   const homeScrollRef = useRef(0)
   const prevRouteRef = useRef(route)
   const skipRestoreRef = useRef(false)
+  const [returnFocus, setReturnFocus] = useState(null)
   const closePalette = useCallback(() => setPaletteOpen(false), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
@@ -111,6 +112,7 @@ export default function App() {
     const tool = route ? toolById[route] : null
     document.title = tool ? `${tool.name} · util.` : 'util. — Tools for everything.'
     if (tool) {
+      setReturnFocus(tool.id)
       setRecent((r) => (r[0] === tool.id ? r : [tool.id, ...r.filter((x) => x !== tool.id)].slice(0, MAX_RECENT)))
       window.scrollTo(0, 0)
     } else {
@@ -148,6 +150,7 @@ export default function App() {
     if (resetFilters) {
       setQuery('')
       setCategory('all')
+      setReturnFocus(null)
       skipRestoreRef.current = true
       if (getRoute() === null) window.scrollTo(0, 0)
     }
@@ -180,6 +183,7 @@ export default function App() {
     setSettings(DEFAULT_SETTINGS)
     setQuery('')
     setCategory('all')
+    setReturnFocus(null)
     setSettingsOpen(false)
     skipRestoreRef.current = true
     if (window.location.hash) window.location.hash = ''
@@ -189,11 +193,19 @@ export default function App() {
 
   const tool = route ? toolById[route] : null
   const related = tool ? TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id) : []
+  // The back link and the breadcrumb name the place they return to.
+  const backLabel = query.trim()
+    ? 'Search results'
+    : category !== 'all'
+      ? categoryById[category]?.name || 'All tools'
+      : 'All tools'
 
   return (
     <div className="app">
       <Header
         tool={tool}
+        backLabel={backLabel}
+        onBack={() => goHome(false)}
         theme={theme}
         onHome={() => goHome(true)}
         onOpenSearch={() => setPaletteOpen(true)}
@@ -210,7 +222,7 @@ export default function App() {
             isPinned={pins.includes(tool.id)}
             onTogglePin={() => togglePin(tool.id)}
             onBack={() => goHome(false)}
-            backLabel={category === 'all' ? 'All tools' : categoryById[category]?.name || 'All tools'}
+            backLabel={backLabel}
             related={related}
             onOpen={openTool}
           >
@@ -229,6 +241,7 @@ export default function App() {
             onOpen={openTool}
             onTogglePin={togglePin}
             onRestorePins={restoreDefaultPins}
+            returnFocusId={returnFocus}
           />
         )}
       </main>

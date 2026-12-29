@@ -1,7 +1,13 @@
+import { useEffect, useRef } from 'react'
 import { Back, Pin, PinFill } from '../icons.jsx'
 
 export default function ToolView({ tool, category, isPinned, onTogglePin, onBack, backLabel = 'All tools', related = [], onOpen, children }) {
   const { Icon } = tool
+  const titleRef = useRef(null)
+  // Move keyboard focus into the tool, so the next Tab reaches its controls.
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <section className="tool-view" style={{ '--c': tool.color }} key={tool.id}>
       <div className="tool-bar">
@@ -29,7 +35,7 @@ export default function ToolView({ tool, category, isPinned, onTogglePin, onBack
         <span className="tool-icon" aria-hidden="true"><Icon size={28} /></span>
         <div className="tool-head-text">
           <span className="tool-cat">{category.name}</span>
-          <h1 className="tool-title">{tool.name}</h1>
+          <h1 className="tool-title" ref={titleRef} tabIndex={-1}>{tool.name}</h1>
           <p className="tool-tag">{tool.tagline}</p>
         </div>
       </header>
