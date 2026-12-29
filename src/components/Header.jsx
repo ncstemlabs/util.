@@ -1,7 +1,7 @@
-import { Search, Sun, Moon, Sliders, Back } from '../icons.jsx'
+import { Search, Sun, Moon, Sliders, Back, Help } from '../icons.jsx'
 import { isMac } from '../lib/platform.js'
 
-export default function Header({ tool, backLabel = 'All tools', onBack, theme, onHome, onOpenSearch, onToggleTheme, onOpenSettings }) {
+export default function Header({ tool, backLabel = 'All tools', onBack, theme, onHome, onOpenSearch, onToggleTheme, onOpenSettings, onOpenShortcuts }) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -43,6 +43,15 @@ export default function Header({ tool, backLabel = 'All tools', onBack, theme, o
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <button
+            type="button"
+            className="icon-btn help-btn"
+            onClick={onOpenShortcuts}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+          >
+            <Help size={18} />
           </button>
           <button
             type="button"

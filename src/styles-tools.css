@@ -255,6 +255,67 @@
 .stat-value { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .stat-label { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
 
+/* ---------- Answer cards (loan, BMI, tip, dates, age) ---------- */
+.answer-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px 20px 22px; }
+.answer-value { font-size: clamp(32px, 7vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -0.04em; color: var(--text); overflow-wrap: anywhere; }
+.answer-value.age-value { font-size: clamp(23px, 5vw, 33px); line-height: 1.2; letter-spacing: -0.03em; }
+.answer-note { font-size: 14px; color: var(--text-2); }
+.answer-note b { font-weight: 600; color: var(--text); }
+.answer-card .footnote { margin-top: 4px; }
+
+/* ---------- Loan / EMI + tip ---------- */
+.loan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.loan-grid > .field:first-child { grid-column: 1 / -1; }
+.money-row { display: flex; align-items: stretch; gap: 8px; }
+.money-row .select { width: 84px; flex: none; padding: 0 28px 0 13px; background-position: right 9px center; }
+.money-row .input { flex: 1; min-width: 0; }
+.term-row { display: flex; align-items: center; gap: 8px; }
+.term-row .input { width: 74px; flex: none; padding-left: 8px; padding-right: 8px; }
+.term-unit { font-size: 13px; color: var(--text-3); white-space: nowrap; }
+.split-bar { display: flex; width: 100%; height: 10px; margin-top: 10px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.split-principal { background: var(--accent); }
+.split-interest { background: var(--orange); }
+.split-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--text-2); }
+.split-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.split-legend .dot.principal { background: var(--accent); }
+.split-legend .dot.interest { background: var(--orange); }
+.tip-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.tip-custom { width: 96px; flex: none; }
+.tip-custom .input { padding-right: 32px; }
+
+/* ---------- BMI ---------- */
+.bmi-band { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 600; }
+.bmi-range { font-weight: 500; }
+.bmi-band-under { background: var(--accent-soft); color: var(--accent-ink); }
+.bmi-band-normal { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green-ink); }
+.bmi-band-over { background: color-mix(in srgb, var(--orange) 18%, transparent); color: color-mix(in srgb, var(--orange) 72%, var(--text)); }
+.bmi-band-obese { background: color-mix(in srgb, var(--red) 15%, transparent); color: color-mix(in srgb, var(--red) 80%, #fff); }
+/* The tinted bands are lighter in light mode, so the text needs a darker ink to hold 4.5:1. */
+[data-theme='light'] .bmi-band-over { color: #8a4a00; }
+[data-theme='light'] .bmi-band-obese { color: #b00010; }
+.bmi-scale { width: 100%; margin: 12px 0 4px; }
+.bmi-track { position: relative; display: flex; gap: 2px; height: 10px; }
+.bmi-track .seg { height: 100%; border-radius: 999px; }
+.bmi-track .seg.under { background: color-mix(in srgb, var(--accent) 65%, transparent); }
+.bmi-track .seg.normal { background: color-mix(in srgb, var(--green) 75%, transparent); }
+.bmi-track .seg.over { background: color-mix(in srgb, var(--orange) 80%, transparent); }
+.bmi-track .seg.obese { background: color-mix(in srgb, var(--red) 75%, transparent); }
+.bmi-marker { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4); transform: translate(-50%, -50%); }
+.bmi-ticks { position: relative; height: 18px; margin-top: 4px; font-size: 11px; color: var(--text-3); }
+.bmi-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.bmi-ticks span:first-child { transform: none; }
+.bmi-ticks span:last-child { transform: translateX(-100%); }
+
+/* ---------- Date difference ---------- */
+.date-range { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
+.date-range .input { min-height: 42px; padding: 8px 12px; font-size: 14.5px; }
+.date-swap { margin-bottom: 2px; }
+
+/* ---------- QR code ---------- */
+.qr-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 18px 16px; }
+.qr-frame { padding: 10px; background: #fff; border-radius: 14px; box-shadow: var(--shadow-sm); }
+.qr-svg { display: block; width: min(260px, 68vw); height: auto; }
+
 /* ---------- Responsive tool tweaks ---------- */
 @media (max-width: 700px) {
   .color-hero { grid-template-columns: 1fr; }
@@ -276,6 +337,10 @@
   .dice-total-value { font-size: 40px; }
   .die { min-width: 50px; height: 50px; padding: 0 9px; font-size: 21px; border-radius: 13px; }
   .calc-key { height: 50px; border-radius: 13px; }
+  .loan-grid { grid-template-columns: 1fr; gap: 12px; }
+  .loan-grid > .field:first-child { grid-column: auto; }
+  .date-range { grid-template-columns: 1fr; gap: 8px; }
+  .date-range .date-swap { justify-self: center; margin: 2px 0; }
 }
 @media (max-width: 420px) {
   .pct-inputs, .num-row { grid-template-columns: 1fr; }

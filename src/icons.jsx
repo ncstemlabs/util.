@@ -27,6 +27,14 @@ export const Link = (p) => <S {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0
 export const Sparkle = (p) => <S {...p}><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6L4.5 10.8 10.2 9 12 3.5Z" /><path d="M19 17v3M17.5 18.5h3" /></S>
 export const Text = (p) => <S {...p}><path d="M5 6h14M12 6v13M9 19h6" /></S>
 export const Down = (p) => <S {...p}><path d="M12 4v15M6 13l6 6 6-6" /></S>
+export const Up = (p) => <S {...p}><path d="M12 20V5M6 11l6-6 6 6" /></S>
+export const Bank = (p) => <S {...p}><path d="M3 9.5 12 4l9 5.5" /><path d="M5.5 10.5v7.5M10 10.5v7.5M14 10.5v7.5M18.5 10.5v7.5" /><path d="M3 20.5h18" /></S>
+export const Scale = (p) => <S {...p}><rect x="4" y="3" width="16" height="18" rx="4" /><path d="M7.5 11a5 5 0 0 1 9 0" /><path d="m12 11.5 2.2-3.2" /></S>
+export const Receipt = (p) => <S {...p}><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5V3Z" /><path d="M9 8h6M9 11.5h6M9 15h3.5" /></S>
+export const Calendar = (p) => <S {...p}><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M8 3v4M16 3v4M3.5 10h17" /></S>
+export const Cake = (p) => <S {...p}><path d="M4.5 12.5h15V19a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6.5Z" /><path d="M4.5 16.5c1.7 1.5 3.3 1.5 5 0 1.7 1.5 3.3 1.5 5 0 1.7 1.5 3.3 1.5 5 0" /><path d="M8.5 12.5V9.5M12 12.5V9.5M15.5 12.5V9.5" /><path d="M8.5 7.2c0-.9 1-1.1 1-2.2M12 7.2c0-.9 1-1.1 1-2.2M15.5 7.2c0-.9 1-1.1 1-2.2" /></S>
+export const Qr = (p) => <S {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><path d="M6.6 6.6h1.3v1.3H6.6zM16.1 6.6h1.3v1.3h-1.3zM6.6 16.1h1.3v1.3H6.6z" fill="currentColor" stroke="none" /><path d="M13.5 13.5h2.8v2.8h-2.8zM18.2 13.5h1.8M18.2 16.3v2.2M13.5 18.2h2.8M16.3 20h3.7" /></S>
+export const Help = (p) => <S {...p}><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 1 1 3.7 2.3c-.9.5-1.3 1-1.3 2" /><path d="M12 17h.01" /></S>
 
 export const Pin = (p) => (
   <S {...p}>

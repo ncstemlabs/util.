@@ -1,10 +1,14 @@
 import {
   Calculator, Percent, Hash, Dice, Coin, Sparkle, Picker, Key, Hourglass, Stopwatch, Flame,
   Clock, Text, Ruler, Palette, Case, Keycap, Link, Barcode, Shield,
+  Bank, Receipt, Scale, Calendar, Cake, Qr,
 } from '../icons.jsx'
 
 import BasicCalc from './calc/BasicCalc.jsx'
 import PercentageTool from './calc/Percentage.jsx'
+import LoanTool from './calc/Loan.jsx'
+import TipTool from './calc/Tip.jsx'
+import BmiTool from './calc/Bmi.jsx'
 import DiceTool from './random/Dice.jsx'
 import CoinTool from './random/Coin.jsx'
 import RandomNumberTool from './random/RandomNumber.jsx'
@@ -13,15 +17,18 @@ import PasswordTool from './RandomTool.jsx'
 import CountdownTool from './time/Countdown.jsx'
 import StopwatchTool from './time/Stopwatch.jsx'
 import PomodoroTool from './time/Pomodoro.jsx'
+import DateDiffTool from './time/DateDiff.jsx'
+import AgeTool from './time/Age.jsx'
 import UnitConverter from './convert/UnitConverter.jsx'
+import QrTool from './convert/QrCode.jsx'
 import { CaseTool, Base64Tool, CountTool } from './TextTools.jsx'
 import { BarcodeTool, ColorTool, TimestampTool, HashTool, UrlTool, NumberTool } from './DataTools.jsx'
 
 export const CATEGORIES = [
-  { id: 'calculators', name: 'Calculators', description: 'Everyday math, percentages and number bases.' },
+  { id: 'calculators', name: 'Calculators', description: 'Everyday math, percentages, loans, tips, BMI and number bases.' },
   { id: 'random', name: 'Random Generators', description: 'Dice, coins, numbers, picks and passwords.' },
-  { id: 'time', name: 'Time & Productivity', description: 'Timers, stopwatch, clocks and text counts.' },
-  { id: 'converters', name: 'Converters', description: 'Units, colors, text and developer formats.' },
+  { id: 'time', name: 'Time & Productivity', description: 'Timers, stopwatch, dates, clocks and text counts.' },
+  { id: 'converters', name: 'Converters', description: 'Units, colors, text, QR codes and developer formats.' },
 ]
 
 export const categoryById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
@@ -43,6 +50,21 @@ export const TOOLS = [
     id: 'number-base', name: 'Number Base', category: 'calculators', color: '#ff9f0a', Icon: Hash, Component: NumberTool,
     tagline: 'Convert decimal, binary, hexadecimal and octal.',
     keywords: 'binary hex octal decimal base convert math',
+  },
+  {
+    id: 'loan', name: 'Loan / EMI Calculator', category: 'calculators', color: '#30d158', Icon: Bank, Component: LoanTool,
+    tagline: 'Monthly payment, total interest and total cost of a loan.',
+    keywords: 'emi loan interest principal monthly payment mortgage finance bank borrow amortization',
+  },
+  {
+    id: 'tip', name: 'Tip Calculator', category: 'calculators', color: '#ffd60a', Icon: Receipt, Component: TipTool,
+    tagline: 'Tip, total and a fair split between people.',
+    keywords: 'tip gratuity bill split share restaurant service percent people',
+  },
+  {
+    id: 'bmi', name: 'BMI Calculator', category: 'calculators', color: '#ff375f', Icon: Scale, Component: BmiTool,
+    tagline: 'Check body mass index and a healthy weight range.',
+    keywords: 'body mass index weight height health metric imperial kg cm pounds feet',
   },
   // Random Generators
   {
@@ -96,6 +118,16 @@ export const TOOLS = [
     tagline: 'Count words, characters, lines and reading time.',
     keywords: 'word count characters lines reading productivity',
   },
+  {
+    id: 'date-diff', name: 'Date Difference', category: 'time', color: '#5e5ce6', Icon: Calendar, Component: DateDiffTool,
+    tagline: 'Count days, weeks, months and weekdays between two dates.',
+    keywords: 'date difference days between weeks months weekdays duration calendar',
+  },
+  {
+    id: 'age', name: 'Age Calculator', category: 'time', color: '#ff9f0a', Icon: Cake, Component: AgeTool,
+    tagline: 'Age in years, months and days, plus the next birthday.',
+    keywords: 'age birthday date of birth how old years months days',
+  },
   // Converters
   {
     id: 'unit', name: 'Unit Converter', category: 'converters', color: '#30d158', Icon: Ruler, Component: UnitConverter,
@@ -131,6 +163,11 @@ export const TOOLS = [
     id: 'hash', name: 'Hash', category: 'converters', color: '#bf5af2', Icon: Shield, Component: HashTool,
     tagline: 'Create SHA-1, SHA-256, SHA-384 and SHA-512 digests.',
     keywords: 'sha checksum digest crypto developer',
+  },
+  {
+    id: 'qr', name: 'QR Code Generator', category: 'converters', color: '#0a84ff', Icon: Qr, Component: QrTool,
+    tagline: 'Make a QR code for any link or text, offline.',
+    keywords: 'qr code generator link url scan phone svg png barcode',
   },
 ]
 

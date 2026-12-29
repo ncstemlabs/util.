@@ -46,7 +46,7 @@
   --accent-soft: rgba(0, 113, 227, 0.1);
   --accent-ink: #0057b8;
   --green: #34c759;
-  --green-ink: #1f8a3b;
+  --green-ink: #146c2e;
   --orange: #ff9500;
   --red: #d70015;
   --star: #e09a00;
@@ -223,6 +223,9 @@ kbd {
 .section { margin-top: 32px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 0 4px; }
 .section-head h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.025em; }
+.section-head h2:focus { outline: none; }
+.section-head.with-tools { align-items: center; }
+.section-tools { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 10px; }
 .section-note { margin: -6px 4px 14px; font-size: 13.5px; color: var(--text-3); }
 .count { font-size: 13px; color: var(--text-3); white-space: nowrap; }
 
@@ -305,7 +308,16 @@ kbd {
   padding: 0 10px 8px 16px;
   min-height: 32px;
 }
-.tile-foot .pin-btn { margin-left: auto; }
+.tile-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.move-btn, .remove-btn {
+  flex: none; width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; color: var(--text-3);
+  transition: background 0.15s, color 0.15s, transform 0.12s;
+}
+.move-btn:hover:not(:disabled), .remove-btn:hover { background: var(--surface-2); color: var(--text); }
+.move-btn:active:not(:disabled), .remove-btn:active { transform: scale(0.94); }
+.move-btn:disabled { opacity: 0.32; cursor: default; }
 .tile-cat {
   min-width: 0;
   font-size: 11.5px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase;
@@ -325,6 +337,7 @@ kbd {
 .pin-btn:active { transform: scale(0.96); }
 .pin-btn.on { color: var(--accent-ink); background: var(--accent-soft); }
 .pin-btn.on:hover { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.pin-btn.icon-only { width: 28px; padding: 0; }
 
 .empty-state {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
@@ -342,7 +355,9 @@ kbd {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px;
   font-size: 13px; color: var(--text-3);
 }
+.footer-links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .footer-keys { display: inline-flex; align-items: center; gap: 3px; }
+.footer-help { display: none; }
 
 /* ---------- Tool view ---------- */
 .tool-view { max-width: 760px; margin: 0 auto; padding-top: 26px; animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -656,6 +671,15 @@ textarea.input.framed { min-height: 132px; resize: vertical; display: block; }
 .set-col { display: flex; flex-direction: column; gap: 2px; }
 .set-col .toggle { padding: 2px 0 4px; }
 
+/* ---------- Keyboard shortcuts dialog ---------- */
+.shortcuts-modal { max-width: 460px; }
+.shortcuts-modal .set-group { gap: 6px; }
+.shortcuts-modal .footnote { margin-top: 4px; }
+.shortcut-row { display: flex; align-items: center; gap: 14px; padding: 3px 0; }
+.shortcut-keys { flex: none; display: inline-flex; gap: 4px; min-width: 62px; }
+.shortcut-keys kbd { min-width: 28px; padding: 3px 8px; text-align: center; font-size: 12px; }
+.shortcut-desc { font-size: 14px; color: var(--text); }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 26px; z-index: 120;
@@ -715,6 +739,9 @@ textarea.input.framed { min-height: 132px; resize: vertical; display: block; }
   /* On phones the crumb would cut the tool name off. A back arrow takes its place. */
   .crumbs { display: none; }
   .nav-back { display: inline-flex; }
+  /* Phones open the shortcut list from the footer link instead of a header icon. */
+  .help-btn { display: none; }
+  .footer-help { display: inline-flex; }
   /* One sideways-scrolling line of category tabs. */
   .browse-row {
     flex-wrap: nowrap;
@@ -736,6 +763,8 @@ textarea.input.framed { min-height: 132px; resize: vertical; display: block; }
   .icon-btn, .search-trigger, .search-clear { min-width: 44px; min-height: 44px; }
   .search-trigger { justify-content: center; }
   .pin-btn { min-height: 44px; padding: 0 12px; }
+  .move-btn, .remove-btn { width: 44px; height: 44px; }
+  .pin-btn.icon-only { min-width: 44px; padding: 0; }
   .related-item { height: 44px; }
   .cat-chip, .chip-select { height: 44px; padding: 0 18px; }
   .btn { height: 42px; }
