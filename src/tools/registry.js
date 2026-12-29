@@ -134,6 +134,19 @@ export const TOOLS = [
   },
 ]
 
+// The tools most people reach for. They are pinned at the top of the home
+// screen by default. Anyone can unpin them or pin other tools instead.
+export const DEFAULT_PINS = [
+  'basic-calc',
+  'percentage',
+  'dice',
+  'passwords',
+  'countdown',
+  'stopwatch',
+  'pomodoro',
+  'unit',
+]
+
 export const toolById = Object.fromEntries(TOOLS.map((t) => [t.id, t]))
 
 // Search by tool name, category, description and keywords.

@@ -2,21 +2,30 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { searchTools, toolById } from '../tools/registry.js'
 import { Search } from '../icons.jsx'
 
-export default function CommandPalette({ onClose, onOpen, recent }) {
+export default function CommandPalette({ onClose, onOpen, recent, pins }) {
   const [q, setQ] = useState('')
   const [idx, setIdx] = useState(0)
   const listRef = useRef(null)
 
-  const results = useMemo(() => {
-    const matches = searchTools(q)
-    if (q.trim()) return matches
-    const rec = recent.map((id) => toolById[id]).filter(Boolean)
-    return [...rec, ...matches.filter((t) => !recent.includes(t.id))]
-  }, [q, recent])
-
-  const recentCount = q.trim()
-    ? 0
-    : results.filter((t) => recent.includes(t.id)).length
+  // With no query, show Recent first, then Pinned, then every other tool.
+  // With a query, show one flat list of matches.
+  const { results, groupStart } = useMemo(() => {
+    if (q.trim()) return { results: searchTools(q), groupStart: null }
+    const used = new Set()
+    const groups = []
+    const add = (label, tools) => {
+      const items = tools.filter((t) => !used.has(t.id))
+      if (!items.length) return
+      items.forEach((t) => used.add(t.id))
+      groups.push({ label, items })
+    }
+    add('Recent', recent.map((id) => toolById[id]).filter(Boolean))
+    add('Pinned', pins.map((id) => toolById[id]).filter(Boolean))
+    add('All tools', searchTools(''))
+    const start = {}
+    for (const g of groups) start[g.items[0].id] = g.label
+    return { results: groups.flatMap((g) => g.items), groupStart: start }
+  }, [q, recent, pins])
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -96,8 +105,7 @@ export default function CommandPalette({ onClose, onOpen, recent }) {
           {results.length === 0 && <div className="pal-empty">No tools found for “{q}”.</div>}
           {results.map((t, i) => (
             <div key={t.id}>
-              {i === 0 && !q.trim() && recentCount > 0 && <div className="pal-group">Recent</div>}
-              {i === recentCount && !q.trim() && recentCount > 0 && <div className="pal-group">All tools</div>}
+              {groupStart && groupStart[t.id] && <div className="pal-group">{groupStart[t.id]}</div>}
               <button
                 type="button"
                 className={`pal-item ${i === idx ? 'on' : ''}`}

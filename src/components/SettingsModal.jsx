@@ -9,9 +9,11 @@ export default function SettingsModal({
   onChangeTheme,
   sound,
   onChangeSound,
-  favoritesCount,
+  pinsCount,
+  pinsAreDefault,
+  totalTools,
+  onRestorePins,
   recentCount,
-  onClearFavorites,
   onClearRecent,
   onResetAll,
 }) {
@@ -109,11 +111,20 @@ export default function SettingsModal({
             <h3>Data</h3>
             <div className="set-row">
               <div className="set-copy">
-                <span className="set-label">Favorites</span>
-                <span className="set-desc">{favoritesCount} saved on this device</span>
+                <span className="set-label">Pinned tools</span>
+                <span className="set-desc">{pinsCount} of {totalTools} pinned at the top of the home screen</span>
               </div>
-              <button type="button" className="btn ghost sm" onClick={onClearFavorites} disabled={favoritesCount === 0}>
-                Clear
+              <button
+                type="button"
+                className="btn ghost sm"
+                disabled={pinsAreDefault}
+                onClick={() => {
+                  onRestorePins()
+                  // The button disables itself, so keep focus inside the dialog.
+                  ref.current?.focus()
+                }}
+              >
+                Restore defaults
               </button>
             </div>
             <div className="set-row">
@@ -128,7 +139,7 @@ export default function SettingsModal({
             <div className="set-row">
               <div className="set-copy">
                 <span className="set-label">Reset everything</span>
-                <span className="set-desc">Clear favorites, history and preferences, and return to the default dark theme.</span>
+                <span className="set-desc">Clear history and preferences, restore the default pins and the dark theme.</span>
               </div>
               <button
                 type="button"

@@ -1,9 +1,9 @@
-import { useMemo, useRef } from 'react'
-import { CATEGORIES, categoryById, searchTools, toolsInCategory, toolById } from '../tools/registry.js'
-import { Search, Close, Star } from '../icons.jsx'
+import { useEffect, useMemo, useRef } from 'react'
+import { CATEGORIES, TOOLS, categoryById, searchTools, toolsInCategory, toolById } from '../tools/registry.js'
+import { Search, Close, Pin } from '../icons.jsx'
 import ToolCard from './ToolCard.jsx'
 
-function ToolGrid({ tools, favorites, onOpen, onToggleFavorite }) {
+function ToolGrid({ tools, pins, onOpen, onTogglePin, showCategory = false }) {
   return (
     <div className="grid">
       {tools.map((t, i) => (
@@ -11,33 +11,66 @@ function ToolGrid({ tools, favorites, onOpen, onToggleFavorite }) {
           key={t.id}
           tool={t}
           index={i}
-          isFavorite={favorites.includes(t.id)}
+          isPinned={pins.includes(t.id)}
+          showCategory={showCategory}
           onOpen={onOpen}
-          onToggleFavorite={onToggleFavorite}
+          onTogglePin={onTogglePin}
         />
       ))}
     </div>
   )
 }
 
-export default function Dashboard({ query, onQuery, category, onCategory, favorites, recent, onOpen, onToggleFavorite }) {
+export default function Dashboard({ query, onQuery, category, onCategory, pins, recent, onOpen, onTogglePin, onRestorePins }) {
   const searchRef = useRef(null)
   const searching = query.trim().length > 0
   const results = useMemo(() => searchTools(query), [query])
   const list = useMemo(() => toolsInCategory(category), [category])
-  const favTools = useMemo(() => favorites.map((id) => toolById[id]).filter(Boolean), [favorites])
+  const pinnedTools = useMemo(() => pins.map((id) => toolById[id]).filter(Boolean), [pins])
   const recentTools = useMemo(() => recent.map((id) => toolById[id]).filter(Boolean), [recent])
   const activeCat = category === 'all' ? null : categoryById[category]
+  const groups = useMemo(
+    () => CATEGORIES.map((c) => ({ category: c, tools: TOOLS.filter((t) => t.category === c.id) })),
+    []
+  )
+
+  // When a tool is unpinned from the Pinned section its card disappears, so
+  // move focus to the next pinned card (or to the restore button) instead of
+  // dropping it back to the top of the page.
+  const pinnedGridRef = useRef(null)
+  const restoreRef = useRef(null)
+  const pinFocusIndex = useRef(null)
+  const lastPinToggle = useRef(0)
+  const togglePinned = (id) => {
+    // A card that leaves this grid moves the next card under the pointer, so
+    // swallow fast repeat clicks/taps (double-click, double-tap, held Enter).
+    const now = Date.now()
+    if (now - lastPinToggle.current < 350) return
+    lastPinToggle.current = now
+    if (pins.includes(id)) pinFocusIndex.current = pinnedTools.findIndex((t) => t.id === id)
+    onTogglePin(id)
+  }
+  const restorePins = () => {
+    pinFocusIndex.current = 0
+    onRestorePins()
+  }
+  useEffect(() => {
+    if (pinFocusIndex.current == null) return
+    const index = pinFocusIndex.current
+    pinFocusIndex.current = null
+    const buttons = pinnedGridRef.current ? pinnedGridRef.current.querySelectorAll('.tile .pin-btn') : []
+    const target = buttons.length ? buttons[Math.min(index, buttons.length - 1)] : restoreRef.current
+    target?.focus()
+  }, [pinnedTools])
 
   return (
     <>
       <section className="hero">
-        <span className="hero-kicker">Welcome to util.</span>
         <h1 className="hero-title">util<span className="accent">.</span></h1>
         <p className="hero-lede">Tools for everything.</p>
         <p className="hero-desc">
-          A quiet, fast set of everyday calculators, converters, timers and randomizers.
-          Everything runs right here in your browser.
+          Everyday calculators, converters, timers and randomizers. Pick a tool from Pinned, browse by category, or
+          search. Everything runs in your browser.
         </p>
 
         <form
@@ -84,7 +117,7 @@ export default function Dashboard({ query, onQuery, category, onCategory, favori
             <span className="count">{results.length} {results.length === 1 ? 'tool' : 'tools'}</span>
           </div>
           {results.length > 0 ? (
-            <ToolGrid tools={results} favorites={favorites} onOpen={onOpen} onToggleFavorite={onToggleFavorite} />
+            <ToolGrid tools={results} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} showCategory />
           ) : (
             <div className="empty-state">
               <p>No tools match “{query}”.</p>
@@ -95,17 +128,24 @@ export default function Dashboard({ query, onQuery, category, onCategory, favori
         </section>
       ) : (
         <>
-          <section className="section" aria-labelledby="favorites-heading">
+          <section className="section" aria-labelledby="pinned-heading">
             <div className="section-head">
-              <h2 id="favorites-heading">Favorites</h2>
-              {favTools.length > 0 && <span className="count">{favTools.length} pinned</span>}
+              <h2 id="pinned-heading">Pinned</h2>
+              <span className="count">{pinnedTools.length} of {TOOLS.length} tools</span>
             </div>
-            {favTools.length > 0 ? (
-              <ToolGrid tools={favTools} favorites={favorites} onOpen={onOpen} onToggleFavorite={onToggleFavorite} />
+            <p className="section-note">
+              The everyday tools, kept at the top. Use the Pin button on any tool to add or remove it.
+            </p>
+            {pinnedTools.length > 0 ? (
+              <div ref={pinnedGridRef}>
+                <ToolGrid tools={pinnedTools} pins={pins} onOpen={onOpen} onTogglePin={togglePinned} showCategory />
+              </div>
             ) : (
-              <div className="fav-empty">
-                <Star size={16} />
-                <span>No favorites yet. Tap the star on any tool to keep it here.</span>
+              <div className="empty-state">
+                <Pin size={20} />
+                <p>No pinned tools</p>
+                <p className="footnote">Pin any tool below to keep it at the top of this page.</p>
+                <button type="button" className="btn ghost sm" onClick={restorePins} ref={restoreRef}>Restore default pins</button>
               </div>
             )}
           </section>
@@ -116,24 +156,24 @@ export default function Dashboard({ query, onQuery, category, onCategory, favori
                 <h2 id="recent-heading">Recently used</h2>
                 <span className="count">Latest first</span>
               </div>
-              <ToolGrid tools={recentTools} favorites={favorites} onOpen={onOpen} onToggleFavorite={onToggleFavorite} />
+              <ToolGrid tools={recentTools} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} showCategory />
             </section>
           )}
 
-          <section className="section" aria-labelledby="quick-heading">
+          <section className="section" aria-labelledby="all-heading">
             <div className="section-head">
-              <h2 id="quick-heading">{activeCat ? activeCat.name : 'Quick Access'}</h2>
+              <h2 id="all-heading">{activeCat ? activeCat.name : 'All tools'}</h2>
               <span className="count">{list.length} {list.length === 1 ? 'tool' : 'tools'}</span>
             </div>
 
-            <div className="cat-row" role="group" aria-label="Categories">
+            <div className="cat-row" role="group" aria-label="Filter by category">
               <button
                 type="button"
                 className={`cat-chip ${category === 'all' ? 'on' : ''}`}
                 aria-pressed={category === 'all'}
                 onClick={() => onCategory('all')}
               >
-                All
+                All <span className="cat-n">{TOOLS.length}</span>
               </button>
               {CATEGORIES.map((c) => (
                 <button
@@ -143,17 +183,32 @@ export default function Dashboard({ query, onQuery, category, onCategory, favori
                   aria-pressed={category === c.id}
                   onClick={() => onCategory(c.id)}
                 >
-                  {c.name}
+                  {c.name} <span className="cat-n">{TOOLS.filter((t) => t.category === c.id).length}</span>
                 </button>
               ))}
             </div>
-            {activeCat && <p className="cat-desc">{activeCat.description}</p>}
 
-            <ToolGrid tools={list} favorites={favorites} onOpen={onOpen} onToggleFavorite={onToggleFavorite} />
+            {activeCat ? (
+              <>
+                <p className="cat-desc">{activeCat.description}</p>
+                <ToolGrid tools={list} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} />
+              </>
+            ) : (
+              groups.map(({ category: c, tools }) => (
+                <div className="cat-block" key={c.id}>
+                  <div className="cat-block-head">
+                    <h3>{c.name}</h3>
+                    <span className="count">{tools.length} {tools.length === 1 ? 'tool' : 'tools'}</span>
+                  </div>
+                  <p className="cat-desc">{c.description}</p>
+                  <ToolGrid tools={tools} pins={pins} onOpen={onOpen} onTogglePin={onTogglePin} />
+                </div>
+              ))
+            )}
           </section>
 
           <footer className="footer">
-            <span>Everything runs in your browser. Favorites, history and settings stay on this device.</span>
+            <span>Everything runs in your browser. Pinned tools, history and settings stay on this device.</span>
             <span className="footer-keys"><kbd>⌘K</kbd> or <kbd>Ctrl K</kbd> to search</span>
           </footer>
         </>

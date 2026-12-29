@@ -28,11 +28,17 @@ export const Sparkle = (p) => <S {...p}><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L
 export const Text = (p) => <S {...p}><path d="M5 6h14M12 6v13M9 19h6" /></S>
 export const Down = (p) => <S {...p}><path d="M12 4v15M6 13l6 6 6-6" /></S>
 
-export const Star = (p) => <S {...p}><path d="m12 3.6 2.6 5.3 5.9.85-4.25 4.15 1 5.85L12 16.95 6.75 19.75l1-5.85L3.5 9.75l5.9-.85L12 3.6Z" /></S>
-export const StarFill = ({ size = 20, ...p }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5"
-    strokeLinejoin="round" aria-hidden="true" {...p}>
-    <path d="m12 3.6 2.6 5.3 5.9.85-4.25 4.15 1 5.85L12 16.95 6.75 19.75l1-5.85L3.5 9.75l5.9-.85L12 3.6Z" />
+export const Pin = (p) => (
+  <S {...p}>
+    <path d="M12 17v5" />
+    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+  </S>
+)
+export const PinFill = ({ size = 20, ...p }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+    <path d="M12 17v5" fill="none" strokeWidth="2" />
   </svg>
 )
 export const Sliders = (p) => <S {...p}><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></S>

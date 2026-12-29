@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { TOOLS, toolById, categoryById } from './tools/registry.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { TOOLS, DEFAULT_PINS, toolById, categoryById } from './tools/registry.js'
 import { readString, writeString, readJSON, writeJSON, clearAll } from './lib/storage.js'
 import Header from './components/Header.jsx'
 import Dashboard from './components/Dashboard.jsx'
@@ -25,11 +25,24 @@ function sanitizeList(value, limit) {
   return limit ? out.slice(0, limit) : out
 }
 
+function sameList(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+// Pinned tools: the default set is always there on a first visit. If the
+// visitor starred tools in the earlier "Favorites" version, keep those too.
+function readInitialPins() {
+  const stored = readJSON('pins', null)
+  if (Array.isArray(stored)) return sanitizeList(stored)
+  const legacy = sanitizeList(readJSON('favorites', []))
+  return sanitizeList([...DEFAULT_PINS, ...legacy])
+}
+
 export default function App() {
   // Theme: dark is the default. Stored as a plain string so the inline script in
   // index.html can apply it before first paint.
   const [theme, setTheme] = useState(() => (readString('theme', 'dark') === 'light' ? 'light' : 'dark'))
-  const [favorites, setFavorites] = useState(() => sanitizeList(readJSON('favorites', [])))
+  const [pins, setPins] = useState(readInitialPins)
   const [recent, setRecent] = useState(() => sanitizeList(readJSON('recent', []), MAX_RECENT))
   const [settings, setSettings] = useState(() => {
     const saved = readJSON('settings', {})
@@ -40,8 +53,21 @@ export default function App() {
   const [category, setCategory] = useState('all')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef()
+  const homeScrollRef = useRef(0)
+  const prevRouteRef = useRef(route)
+  const skipRestoreRef = useRef(false)
   const closePalette = useCallback(() => setPaletteOpen(false), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+
+  const showToast = useCallback((message) => {
+    setToast(message)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(''), 2400)
+  }, [])
+
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
 
   // Persist preferences and apply the theme to the document.
   useEffect(() => {
@@ -52,8 +78,8 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
-    writeJSON('favorites', favorites)
-  }, [favorites])
+    writeJSON('pins', pins)
+  }, [pins])
 
   useEffect(() => {
     writeJSON('recent', recent)
@@ -70,14 +96,30 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  // Remember how far down the dashboard was scrolled, so returning from a tool
+  // lands on the same spot instead of the top of a long list.
+  useEffect(() => {
+    if (route) return
+    const onScroll = () => {
+      homeScrollRef.current = window.scrollY
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [route])
+
   useEffect(() => {
     const tool = route ? toolById[route] : null
     document.title = tool ? `${tool.name} · util.` : 'util. — Tools for everything.'
     if (tool) {
       setRecent((r) => (r[0] === tool.id ? r : [tool.id, ...r.filter((x) => x !== tool.id)].slice(0, MAX_RECENT)))
+      window.scrollTo(0, 0)
+    } else {
+      const returning = prevRouteRef.current && !skipRestoreRef.current
+      window.scrollTo(0, returning ? homeScrollRef.current : 0)
     }
+    prevRouteRef.current = route
+    skipRestoreRef.current = false
     setPaletteOpen(false)
-    window.scrollTo(0, 0)
   }, [route])
 
   // Global shortcut: Cmd/Ctrl + K opens the quick search.
@@ -106,35 +148,47 @@ export default function App() {
     if (resetFilters) {
       setQuery('')
       setCategory('all')
+      skipRestoreRef.current = true
+      if (getRoute() === null) window.scrollTo(0, 0)
     }
     if (window.location.hash) window.location.hash = ''
     setRoute(getRoute())
   }, [])
 
-  const toggleFavorite = useCallback((id) => {
-    if (!toolById[id]) return
-    setFavorites((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev]))
-  }, [])
+  const togglePin = useCallback((id) => {
+    const tool = toolById[id]
+    if (!tool) return
+    const pinned = pins.includes(id)
+    setPins(pinned ? pins.filter((x) => x !== id) : [id, ...pins])
+    showToast(pinned ? `${tool.name} unpinned` : `${tool.name} pinned to the top`)
+  }, [pins, showToast])
+
+  const restoreDefaultPins = useCallback(() => {
+    setPins([...DEFAULT_PINS])
+    showToast('Default pins restored')
+  }, [showToast])
 
   const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
 
-  const clearFavorites = useCallback(() => setFavorites([]), [])
   const clearRecent = useCallback(() => setRecent([]), [])
 
   const resetEverything = useCallback(() => {
     clearAll()
     setTheme('dark')
-    setFavorites([])
+    setPins([...DEFAULT_PINS])
     setRecent([])
     setSettings(DEFAULT_SETTINGS)
     setQuery('')
     setCategory('all')
     setSettingsOpen(false)
+    skipRestoreRef.current = true
     if (window.location.hash) window.location.hash = ''
     setRoute(getRoute())
-  }, [])
+    showToast('Everything reset')
+  }, [showToast])
 
   const tool = route ? toolById[route] : null
+  const related = tool ? TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id) : []
 
   return (
     <div className="app">
@@ -153,9 +207,12 @@ export default function App() {
             key={tool.id}
             tool={tool}
             category={categoryById[tool.category]}
-            isFavorite={favorites.includes(tool.id)}
-            onToggleFavorite={() => toggleFavorite(tool.id)}
+            isPinned={pins.includes(tool.id)}
+            onTogglePin={() => togglePin(tool.id)}
             onBack={() => goHome(false)}
+            backLabel={category === 'all' ? 'All tools' : categoryById[category]?.name || 'All tools'}
+            related={related}
+            onOpen={openTool}
           >
             <ErrorBoundary key={tool.id} onReset={() => goHome(true)}>
               <tool.Component />
@@ -163,21 +220,21 @@ export default function App() {
           </ToolView>
         ) : (
           <Dashboard
-            tools={TOOLS}
             query={query}
             onQuery={setQuery}
             category={category}
             onCategory={setCategory}
-            favorites={favorites}
+            pins={pins}
             recent={recent}
             onOpen={openTool}
-            onToggleFavorite={toggleFavorite}
+            onTogglePin={togglePin}
+            onRestorePins={restoreDefaultPins}
           />
         )}
       </main>
 
       {paletteOpen && (
-        <CommandPalette onClose={closePalette} onOpen={openTool} recent={recent} />
+        <CommandPalette onClose={closePalette} onOpen={openTool} recent={recent} pins={pins} />
       )}
 
       <SettingsModal
@@ -187,12 +244,18 @@ export default function App() {
         onChangeTheme={setTheme}
         sound={settings.sound}
         onChangeSound={(v) => setSettings((s) => ({ ...s, sound: v }))}
-        favoritesCount={favorites.length}
+        pinsCount={pins.length}
+        pinsAreDefault={sameList(pins, DEFAULT_PINS)}
+        totalTools={TOOLS.length}
+        onRestorePins={restoreDefaultPins}
         recentCount={recent.length}
-        onClearFavorites={clearFavorites}
         onClearRecent={clearRecent}
         onResetAll={resetEverything}
       />
+
+      <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite" aria-atomic="true">
+        {toast}
+      </div>
     </div>
   )
 }
